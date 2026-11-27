@@ -593,6 +593,26 @@
       justify-content: center;
       margin: 18px 0;
     }
+
+    /* ===== Mejoras de accesibilidad v2 ===== */
+    button:focus-visible, .option-btn:focus-visible { outline: 4px solid #2B6CB0; outline-offset: 3px; }
+    body.calm *, body.calm *::before, body.calm .scene-solved .celebrate-target { animation: none !important; transition: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    .btn-tool { padding: 10px 14px; font-size: 0.92rem; background: #F1F5F9; color: var(--text-dark); border: 2px solid var(--border); }
+    .btn-tool[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .hint-box { display: none; margin-top: 14px; padding: 14px 18px; border-radius: 14px; background: #EFF6FF; border: 3px solid var(--accent-blue); font-size: 1.08rem; }
+    .hint-box.show { display: block; }
+    .picto-hint .picto-box { border-color: var(--secondary); border-width: 4px; background: #FFF4EF; }
+    .option-row.dim { opacity: 0.35; }
+    .option-row.guide .option-btn { border-color: var(--success); border-width: 5px; background: var(--success-bg); }
+    .level-tag { display: inline-block; margin-left: 8px; font-size: 0.85rem; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #E2E8F0; }
+    .modal-content.wide { max-width: 760px; max-height: 88vh; overflow: auto; text-align: left; }
+    table.log { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 12px 0; }
+    table.log th, table.log td { border: 1px solid var(--border); padding: 6px 8px; text-align: center; }
+    table.log th { background: var(--primary-light); }
+    .qr-url { width: 100%; padding: 10px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.95rem; margin: 8px 0; }
+    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .row-btns button { padding: 10px 14px; }
   </style>
 </head>
 <body>
@@ -606,22 +626,41 @@
       </div>
     </div>
     <div class="header-actions">
-      <span class="stars-bar" id="progressText">⭐ Estrellas: 0 / 6</span>
+      <span class="stars-bar" id="progressText">⭐ Estrellas: 0 / 7</span>
       <button class="btn-home" onclick="showMenu()">🏠 Mapa</button>
+      <button class="btn-tool" id="btnCalm" aria-pressed="false" onclick="toggleCalm()">🌿 Modo calmado</button>
+      <button class="btn-tool" id="btnAuto" aria-pressed="false" onclick="toggleAuto()">🔈 Audio automático</button>
+      <button class="btn-tool" onclick="openLog()">📋 Registro</button>
       <button class="btn-qr" onclick="openQR()">📱 Código QR</button>
     </div>
   </header>
 
-  <main id="appContainer"></main>
+  <main id="appContainer" aria-live="polite"></main>
 
   <div class="modal-overlay" id="qrModal" onclick="closeQR(event)">
     <div class="modal-content" onclick="event.stopPropagation()">
       <h2 style="color: var(--primary); margin-bottom: 6px;">Escanea y Participa</h2>
       <p style="color: var(--text-muted); font-size: 0.95rem;">
-        Abre la cámara de tu celular y apunta al código QR para ingresar a las 6 historias sociales animadas.
+        Abre la cámara de tu celular y apunta al código QR para ingresar a las historias sociales animadas.
       </p>
+      <input class="qr-url" id="qrUrl" placeholder="https://tu-enlace-publicado..." aria-label="Enlace público de la aplicación" />
+      <button class="btn-tool" onclick="buildQR(true)">Generar QR con este enlace</button>
+      <p id="qrNote" style="color: var(--warning); font-size:0.9rem; margin-top:8px;"></p>
       <div id="qrcode"></div>
       <button class="btn-start" onclick="document.getElementById('qrModal').style.display='none'">Cerrar ventana</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="logModal" onclick="if(event.target.id==='logModal')closeLog()">
+    <div class="modal-content wide" onclick="event.stopPropagation()" role="dialog" aria-label="Registro del terapeuta">
+      <h2 style="color: var(--primary);">Registro de observación (uso del terapeuta)</h2>
+      <p style="color: var(--text-muted); font-size:0.92rem;">Nivel 1: logra sin ayuda · Nivel 2: logra con pista visual · Nivel 3: logra con modelado. Los datos se guardan solo en este dispositivo.</p>
+      <div id="logBody"></div>
+      <div class="row-btns">
+        <button class="btn-tool" onclick="downloadCSV()">⬇ Descargar CSV</button>
+        <button class="btn-tool" onclick="clearLog()">🗑 Borrar registro</button>
+        <button class="btn-start" style="width:auto" onclick="closeLog()">Cerrar</button>
+      </div>
     </div>
   </div>
 
@@ -746,6 +785,26 @@
         </g>
       </svg>`,
 
+      friendSad: `<svg id="activeSceneSVG" viewBox="0 0 420 230" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="155" fill="#BAE6FD"/>
+        <rect y="155" width="420" height="75" fill="#86EFAC"/>
+        <rect x="95" y="128" width="120" height="14" rx="6" fill="#B45309"/>
+        <rect x="105" y="142" width="10" height="28" fill="#92400E"/>
+        <rect x="195" y="142" width="10" height="28" fill="#92400E"/>
+        <g>
+          <circle cx="155" cy="96" r="24" fill="#FDBA74"/>
+          <text x="155" y="104" font-size="24" text-anchor="middle">😢</text>
+          <rect x="125" y="55" width="60" height="18" rx="8" fill="#475569"/>
+          <text x="155" y="68" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Mateo</text>
+        </g>
+        <g class="anim-float celebrate-target">
+          <circle cx="305" cy="100" r="24" fill="#FED7AA" stroke="#1F4E46" stroke-width="3"/>
+          <text x="305" y="108" font-size="24" text-anchor="middle">👦🏻</text>
+          <rect x="275" y="130" width="60" height="18" rx="8" fill="#1F4E46"/>
+          <text x="305" y="143" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Mauricio</text>
+        </g>
+      </svg>`,
+
       momTired: `<svg id="activeSceneSVG" viewBox="0 0 420 230" xmlns="http://www.w3.org/2000/svg">
         <rect width="420" height="230" fill="#EDE9FE"/>
         <rect x="45" y="130" width="330" height="68" rx="16" fill="#6D28D9"/>
@@ -828,9 +887,9 @@
               },
               {
                 emoji: "😭",
-                text: "Gritar fuerte desde lejos sin acercarse a hablar.",
+                text: "Enojarse y abandonar el patio sin decir nada.",
                 correct: false,
-                feedback: "Gritar desde lejos asusta a los compañeros. Acércate y habla con voz tranquila."
+                feedback: "Si nos vamos enojados, no podemos jugar. Respiramos y pedimos el turno con palabras amables."
               }
             ]
           }
@@ -937,7 +996,7 @@
               },
               {
                 emoji: "🦕",
-                text: "Darle la espalda y hablar de dinosaurios sin responderle.",
+                text: "Cambiar bruscamente de tema y hablar de dinosaurios.",
                 correct: false,
                 feedback: "Primero respondemos sobre el gol de tu hermano y después puedes contarle tu tema."
               }
@@ -975,6 +1034,39 @@
                 feedback: "Si alguien necesita descansar, cuidamos el silencio alrededor. ¡Probemos la respuesta amable!"
               }
             ]
+          },
+          {
+            id: 6,
+            title: "3.3 Mi amigo está triste",
+            skill: "Lectura emocional",
+            icon: "😢",
+            svg: scenesSVG.friendSad,
+            pictograms: [
+              { emoji: "👀", label: "Mirar su cara" },
+              { emoji: "💭", label: "Pensar cómo se siente" },
+              { emoji: "🤝", label: "Hablar con cariño" }
+            ],
+            prompt: "En el recreo, Mateo está sentado solo y se ve triste. ¿Qué puede hacer Mauricio?",
+            options: [
+              {
+                emoji: "🤝",
+                text: "Acercarse y decir: Te veo triste, ¿quieres que me quede contigo?",
+                correct: true,
+                feedback: "¡Muy bien! Mirar la cara de tu amigo te ayuda a saber cómo se siente y a acompañarlo."
+              },
+              {
+                emoji: "😆",
+                text: "Reírse y seguir jugando solo.",
+                correct: false,
+                feedback: "Cuando alguien está triste, reírnos lo puede poner más triste. Mira su cara y piensa cómo se siente."
+              },
+              {
+                emoji: "🚶",
+                text: "Irse sin decir nada.",
+                correct: false,
+                feedback: "Si nos vamos sin decir nada, Mateo seguirá solo. Podemos acercarnos y preguntar con voz suave."
+              }
+            ]
           }
         ]
       }
@@ -985,6 +1077,7 @@
 
     // Efectos sonoros suaves (Web Audio API sin archivos externos)
     function playChime(isSuccess) {
+      if (calmMode) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const now = ctx.currentTime;
@@ -1004,13 +1097,22 @@
       } catch (e) {}
     }
 
+    let calmMode = false, autoAudio = false;
+    try { calmMode = localStorage.getItem('as_calm') === '1' || window.matchMedia('(prefers-reduced-motion: reduce)').matches; autoAudio = localStorage.getItem('as_auto') === '1'; } catch (e) {}
+
+    function pickVoice() {
+      const v = window.speechSynthesis.getVoices();
+      return v.find(x => /^es[-_](EC|MX|US|419)/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null;
+    }
+
     function speak(text, btnElement = null) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         document.querySelectorAll('.speaking').forEach(b => b.classList.remove('speaking'));
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'es-ES';
-        u.rate = 0.92;
+        const voice = pickVoice();
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'es-MX'; }
+        u.rate = 0.9;
         if (btnElement) {
           btnElement.classList.add('speaking');
           u.onend = () => btnElement.classList.remove('speaking');
@@ -1019,7 +1121,49 @@
       }
     }
 
+    function applyPrefs() {
+      document.body.classList.toggle('calm', calmMode);
+      document.getElementById('btnCalm').setAttribute('aria-pressed', calmMode);
+      document.getElementById('btnAuto').setAttribute('aria-pressed', autoAudio);
+    }
+    function toggleCalm() { calmMode = !calmMode; try { localStorage.setItem('as_calm', calmMode ? '1' : '0'); } catch (e) {} applyPrefs(); }
+    function toggleAuto() { autoAudio = !autoAudio; try { localStorage.setItem('as_auto', autoAudio ? '1' : '0'); } catch (e) {} applyPrefs(); }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+
+    /* ===== Registro del terapeuta ===== */
+    const LOG_KEY = 'aventuras_log_v2';
+    const LEVELS = { 1: 'Nivel 1 · sin ayuda', 2: 'Nivel 2 · pista visual', 3: 'Nivel 3 · modelado' };
+    function getLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } }
+    function addLog(entry) { try { const l = getLog(); l.push(entry); localStorage.setItem(LOG_KEY, JSON.stringify(l)); } catch (e) {} }
+    function openLog() {
+      const log = getLog();
+      const rows = allActivities.map(a => {
+        const r = log.filter(x => x.id === a.id);
+        const n = lv => r.filter(x => x.level === lv).length;
+        const errs = r.reduce((t, x) => t + x.errors, 0);
+        return `<tr><td style="text-align:left">${a.title}</td><td>${r.length}</td><td>${n(1)}</td><td>${n(2)}</td><td>${n(3)}</td><td>${errs}</td></tr>`;
+      }).join('');
+      document.getElementById('logBody').innerHTML = `<table class="log"><tr><th>Actividad</th><th>Veces completada</th><th>Nivel 1</th><th>Nivel 2</th><th>Nivel 3</th><th>Errores</th></tr>${rows}</table><p style="font-size:0.9rem">Registros totales: ${log.length}</p>`;
+      document.getElementById('logModal').style.display = 'flex';
+    }
+    function closeLog() { document.getElementById('logModal').style.display = 'none'; }
+    function clearLog() { if (confirm('¿Borrar todo el registro de este dispositivo?')) { try { localStorage.removeItem(LOG_KEY); } catch (e) {} openLog(); } }
+    function downloadCSV() {
+      const log = getLog();
+      const head = 'fecha_hora,actividad,habilidad,errores_previos,nivel_de_apoyo\n';
+      const body = log.map(x => [x.ts, '"' + x.title + '"', '"' + x.skill + '"', x.errors, x.level].join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + head + body], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'registro_aventuras_sociales.csv'; a.click();
+    }
+
     function launchCelebration() {
+      if (calmMode) return;
       const symbols = ['⭐', '🌟', '🎉', '✨', '🎊'];
       for (let i = 0; i < 20; i++) {
         const piece = document.createElement('div');
@@ -1038,7 +1182,7 @@
 
     function showMenu() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      const welcome = "Hola Mauricio. Tienes seis aventuras animadas para practicar cómo conversar y compartir. Elige una tarjeta para empezar.";
+      const welcome = `Hola Mauricio. Tienes ${allActivities.length} aventuras animadas para practicar cómo conversar y compartir. Elige una tarjeta para empezar.`;
       const container = document.getElementById('appContainer');
 
       let diplomaHTML = '';
@@ -1046,9 +1190,9 @@
         diplomaHTML = `
           <div class="diploma-box">
             <div style="font-size: 3.4rem;" class="anim-float">🏆🌟🎉</div>
-            <h2 style="color: var(--primary); margin: 8px 0;">¡Felicitaciones, Mauricio Altamirano!</h2>
+            <h2 style="color: var(--primary); margin: 8px 0;">¡Felicitaciones, Mauricio!</h2>
             <p style="font-size: 1.1rem; color: var(--text-dark);">
-              Completaste las <strong>6 Aventuras Sociales</strong> y ganaste todas tus estrellas de comunicación.
+              Completaste las <strong>${allActivities.length} Aventuras Sociales</strong> y ganaste todas tus estrellas de comunicación.
             </p>
           </div>
         `;
@@ -1084,9 +1228,13 @@
       `;
     }
 
+    let errorsNow = 0;
+
     function startActivity(id) {
       const act = allActivities.find(a => a.id === id);
       const container = document.getElementById('appContainer');
+      errorsNow = 0;
+      const order = shuffle(act.options.map((_, i) => i));
 
       container.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
@@ -1095,12 +1243,12 @@
         </div>
 
         <div class="visual-stage">
-          <div class="scene-box" id="sceneContainer">
+          <div class="scene-box" id="sceneContainer" role="img" aria-label="Escena: ${act.prompt}">
             ${act.svg}
           </div>
           <div class="picto-panel">
             <div class="picto-panel-title">Secuencia Visual de Pasos</div>
-            <div class="pictogram-strip">
+            <div class="pictogram-strip" id="pictoStrip">
               ${act.pictograms.map((p, idx) => `
                 <div class="picto-box">
                   <span class="picto-step">Paso ${idx + 1}</span>
@@ -1117,19 +1265,20 @@
           <button class="btn-speak" id="mainSpeakBtn" onclick="speak(\`${act.prompt}\`, this)">🔊 Escuchar historia</button>
         </div>
 
-        <div class="options-list">
-          ${act.options.map((opt, idx) => `
-            <div class="option-row">
+        <div class="options-list" id="optionsList">
+          ${order.map(idx => { const opt = act.options[idx]; return `
+            <div class="option-row" data-correct="${opt.correct}">
               <button class="option-btn" onclick="checkAnswer(${act.id}, ${idx})">
                 <span class="option-emoji">${opt.emoji}</span>
                 <span>${opt.text}</span>
               </button>
-              <button class="btn-opt-audio" title="Escuchar esta opción" onclick="speak(\`${opt.text}\`, this)">🔊</button>
-            </div>
-          `).join('')}
+              <button class="btn-opt-audio" aria-label="Escuchar esta opción" title="Escuchar esta opción" onclick="speak(\`${opt.text}\`, this)">🔊</button>
+            </div>`; }).join('')}
         </div>
 
-        <div class="feedback-box" id="feedbackBox">
+        <div class="hint-box" id="hintBox" role="status"></div>
+
+        <div class="feedback-box" id="feedbackBox" role="status">
           <span class="feedback-icon" id="feedbackIcon"></span>
           <div>
             <p id="feedbackText"></p>
@@ -1138,7 +1287,7 @@
         </div>
       `;
 
-      speak(act.prompt, document.getElementById('mainSpeakBtn'));
+      if (autoAudio) speak(act.prompt, document.getElementById('mainSpeakBtn'));
     }
 
     function checkAnswer(actId, optIdx) {
@@ -1149,6 +1298,7 @@
       const fbText = document.getElementById('feedbackText');
       const btnNext = document.getElementById('btnNext');
       const sceneContainer = document.getElementById('sceneContainer');
+      const hintBox = document.getElementById('hintBox');
 
       fbBox.className = 'feedback-box';
       void fbBox.offsetWidth;
@@ -1158,6 +1308,8 @@
       setTimeout(() => speak(opt.feedback), 350);
 
       if (opt.correct) {
+        const level = Math.min(errorsNow, 2) + 1;
+        addLog({ ts: new Date().toLocaleString('es-EC'), id: act.id, title: act.title, skill: act.skill, errors: errorsNow, level });
         fbBox.classList.add('success');
         fbIcon.textContent = '🌟';
         btnNext.style.display = 'inline-block';
@@ -1166,26 +1318,50 @@
         updateHeader();
         launchCelebration();
       } else {
+        errorsNow++;
         fbBox.classList.add('retry');
         fbIcon.textContent = '💡';
         btnNext.style.display = 'none';
         sceneContainer.classList.remove('scene-solved');
+        if (errorsNow === 1) {
+          document.getElementById('pictoStrip').classList.add('picto-hint');
+          hintBox.textContent = '💡 Pista: mira los 3 pasos de la derecha. Ellos te muestran qué hacer.';
+          hintBox.classList.add('show');
+        } else if (errorsNow >= 2) {
+          document.querySelectorAll('#optionsList .option-row').forEach(r => {
+            if (r.dataset.correct === 'true') r.classList.add('guide'); else r.classList.add('dim');
+          });
+          hintBox.textContent = '🤝 Te ayudo: la opción marcada en verde es la que ayuda a comunicarnos bien. Tócala.';
+          hintBox.classList.add('show');
+        }
       }
     }
 
-    let qrGenerated = false;
+    // Pega aquí el enlace público una vez publicado (GitHub Pages, Netlify, etc.)
+    const PUBLIC_URL = '';
+
+    function buildQR(fromInput) {
+      const box = document.getElementById('qrcode');
+      const note = document.getElementById('qrNote');
+      const input = document.getElementById('qrUrl');
+      let url = fromInput ? input.value.trim() : (PUBLIC_URL || (location.protocol.startsWith('http') ? location.href : ''));
+      box.innerHTML = '';
+      if (!url) {
+        note.textContent = 'Esta página está abierta desde un archivo local. Publica la app y pega aquí el enlace para generar un QR que funcione en otros teléfonos.';
+        return;
+      }
+      input.value = url;
+      note.textContent = '';
+      if (typeof QRCode === 'undefined') {
+        note.textContent = 'No se pudo cargar el generador de QR (sin internet). Enlace: ' + url;
+        return;
+      }
+      new QRCode(box, { text: url, width: 220, height: 220, colorDark: '#1F4E46', colorLight: '#FFFFFF' });
+    }
+
     function openQR() {
       document.getElementById('qrModal').style.display = 'flex';
-      if (!qrGenerated) {
-        new QRCode(document.getElementById("qrcode"), {
-          text: window.location.href,
-          width: 220,
-          height: 220,
-          colorDark: "#1F4E46",
-          colorLight: "#FFFFFF"
-        });
-        qrGenerated = true;
-      }
+      buildQR(false);
     }
 
     function closeQR(e) {
@@ -1194,6 +1370,8 @@
       }
     }
 
+    applyPrefs();
+    if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = () => {};
     showMenu();
   </script>
 </body>
